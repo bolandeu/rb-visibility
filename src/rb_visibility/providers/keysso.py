@@ -9,13 +9,13 @@ from rb_keys import norm_domain
 
 from ..core.models import CompetitorRecord, DomainOverview, KeywordRecord
 from .base import (
-    ProviderAuthError,
     ProviderError,
     ProviderUnsupported,
     VisibilityProvider,
     normalize_competitor,
     normalize_keyword,
 )
+from .http import request_with_retry
 
 __all__ = ["KeysSoProvider"]
 
@@ -55,10 +55,14 @@ class KeysSoProvider(VisibilityProvider):
         token: str | None = None,
         transport: httpx.BaseTransport | None = None,
         timeout: float = 30.0,
+        max_retries: int = 3,
+        retry_delay: float = 0.5,
     ) -> None:
         super().__init__(token=token)
         self._transport = transport
         self._timeout = timeout
+        self._max_retries = max_retries
+        self._retry_delay = retry_delay
 
     def _base(self, region: str) -> str:
         return _BASE_MAP.get(region.lower(), region)
@@ -66,16 +70,18 @@ class KeysSoProvider(VisibilityProvider):
     def _get(self, path: str, params: dict[str, Any]) -> Any:
         token = self.resolve_token()
         headers = {"X-Keyso-TOKEN": token}
-        try:
-            with httpx.Client(base_url=_API_BASE, transport=self._transport, timeout=self._timeout) as client:
-                resp = client.get(path, params=params, headers=headers)
-        except httpx.HTTPError as exc:
-            raise ProviderError(self.name, f"{path}: transport error ({type(exc).__name__})") from exc
-
-        if resp.status_code in {401, 403}:
-            raise ProviderAuthError(self.name, f"{path}: HTTP {resp.status_code}")
-        if resp.status_code >= 400:
-            raise ProviderError(self.name, f"{path}: HTTP {resp.status_code}")
+        with httpx.Client(base_url=_API_BASE, transport=self._transport, timeout=self._timeout) as client:
+            resp = request_with_retry(
+                client,
+                "GET",
+                path,
+                provider=self.name,
+                label=path,
+                max_attempts=self._max_retries,
+                base_delay=self._retry_delay,
+                params=params,
+                headers=headers,
+            )
         try:
             return resp.json()
         except ValueError as exc:

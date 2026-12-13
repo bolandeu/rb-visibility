@@ -9,11 +9,16 @@
 │ *    domain      <str>  Domain name (e.g. example.ru). [required]                                │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
-│ --region    -r      <str>  Region code (213/msk, 2/spb, gru). [default: 213]                     │
-│ --provider  -p      <str>  Comma-separated provider cascade (default:                            │
-│                            bukvarix,mutagen,keysso,arsenkin).                                    │
-│ --json                     Emit machine-readable JSON output.                                    │
-│ --quiet                    Suppress non-essential output.                                        │
-│ --help                     Show this message and exit.                                           │
+│ --region     -r      <str>                   Region code (213/msk, 2/spb, gru). [default: 213]   │
+│ --provider   -p      <str>                   Comma-separated provider cascade (default:          │
+│                                              bukvarix,mutagen,keysso,arsenkin).                  │
+│ --force                                      Bypass the 5-minute short-term cache and call the   │
+│                                              API live.                                           │
+│ --cache-ttl          <float range> [x>=0.0]  Short-term cache TTL in seconds (default 300s; 0    │
+│                                              disables).                                          │
+│                                              [default: 300.0]                                    │
+│ --json                                       Emit machine-readable JSON output.                  │
+│ --quiet                                      Suppress non-essential output.                      │
+│ --help                                       Show this message and exit.                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

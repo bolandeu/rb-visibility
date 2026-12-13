@@ -15,6 +15,7 @@ from ..providers import (
     ProviderUnsupported,
     VisibilityProvider,
 )
+from .cache import DEFAULT_TTL_SECONDS, ResponseCache, make_cache_key
 from .errors import InvalidArguments
 from .models import AttemptRecord, BalanceRecord, VisibilityResponse
 
@@ -46,10 +47,16 @@ class VisibilityClient:
         providers: str | Sequence[str] | None = None,
         instances: dict[str, VisibilityProvider] | None = None,
         tokens: dict[str, str] | None = None,
+        cache: ResponseCache | None = None,
+        cache_ttl: float = DEFAULT_TTL_SECONDS,
+        force: bool = False,
     ) -> None:
         self.provider_order = parse_providers(providers)
         self._instances: dict[str, VisibilityProvider] = dict(instances or {})
         self._tokens: dict[str, str] = dict(tokens or {})
+        self._cache = cache if cache is not None else ResponseCache()
+        self._cache_ttl = cache_ttl
+        self._force = force
 
     def _get(self, name: str) -> VisibilityProvider:
         if name not in self._instances:
@@ -65,8 +72,17 @@ class VisibilityClient:
         region: str,
         providers: str | Sequence[str] | None,
         fn: Callable[[VisibilityProvider], list[Any]],
+        cache_extra: dict[str, Any] | None = None,
+        force: bool | None = None,
     ) -> VisibilityResponse:
         order = parse_providers(providers) if providers is not None else self.provider_order
+        bypass = self._force if force is None else force
+        cache_key = make_cache_key(operation=operation, target=target, region=region, providers=order, extra=cache_extra)
+        if not bypass and self._cache_ttl > 0:
+            cached = self._cache.get(cache_key, ttl_seconds=self._cache_ttl)
+            if cached is not None:
+                return VisibilityResponse.model_validate({**cached, "from_cache": True})
+
         tried: list[AttemptRecord] = []
         for name in order:
             prov = self._get(name)
@@ -87,15 +103,26 @@ class VisibilityClient:
                 continue
 
             tried.append(AttemptRecord(provider=name, status="ok"))
-            return VisibilityResponse(
+            response = VisibilityResponse(
                 ok=True,
                 operation=operation,
                 target=target,
                 provider=name,
                 region=region,
+                from_cache=False,
                 tried=tried,
                 items=[r.model_dump() for r in rows],
             )
+            if self._cache_ttl > 0:
+                self._cache.put(
+                    cache_key,
+                    provider=name,
+                    operation=operation,
+                    target=target,
+                    region=region,
+                    payload=response.model_dump(),
+                )
+            return response
 
         return VisibilityResponse(
             ok=False,
@@ -115,8 +142,17 @@ class VisibilityClient:
         region: str,
         providers: str | Sequence[str] | None,
         fn: Callable[[VisibilityProvider], Any],
+        cache_extra: dict[str, Any] | None = None,
+        force: bool | None = None,
     ) -> VisibilityResponse:
         order = parse_providers(providers) if providers is not None else self.provider_order
+        bypass = self._force if force is None else force
+        cache_key = make_cache_key(operation=operation, target=target, region=region, providers=order, extra=cache_extra)
+        if not bypass and self._cache_ttl > 0:
+            cached = self._cache.get(cache_key, ttl_seconds=self._cache_ttl)
+            if cached is not None:
+                return VisibilityResponse.model_validate({**cached, "from_cache": True})
+
         tried: list[AttemptRecord] = []
         for name in order:
             prov = self._get(name)
@@ -133,15 +169,26 @@ class VisibilityClient:
                 continue
 
             tried.append(AttemptRecord(provider=name, status="ok"))
-            return VisibilityResponse(
+            response = VisibilityResponse(
                 ok=True,
                 operation=operation,
                 target=target,
                 provider=name,
                 region=region,
+                from_cache=False,
                 tried=tried,
                 data=item.model_dump(),
             )
+            if self._cache_ttl > 0:
+                self._cache.put(
+                    cache_key,
+                    provider=name,
+                    operation=operation,
+                    target=target,
+                    region=region,
+                    payload=response.model_dump(),
+                )
+            return response
 
         return VisibilityResponse(
             ok=False,

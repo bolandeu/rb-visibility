@@ -19,6 +19,8 @@ _ProviderOpt = typer.Option(
 )
 _RegionOpt = typer.Option("213", "--region", "-r", help="Region code (213/msk, 2/spb, gru).")
 _LimitOpt = typer.Option(100, "--limit", "-l", min=1, max=5000, help="Maximum number of rows to return.")
+_ForceOpt = typer.Option(False, "--force", help="Bypass the 5-minute short-term cache and call the API live.")
+_CacheTtlOpt = typer.Option(300.0, "--cache-ttl", min=0.0, help="Short-term cache TTL in seconds (default 300s; 0 disables).")
 
 
 def _render_response(resp: dict[str, Any]) -> None:
@@ -78,6 +80,8 @@ def domain_overview(
     domain: str = typer.Argument(..., help="Domain name (e.g. example.ru)."),
     region: str = _RegionOpt,
     provider: str | None = _ProviderOpt,
+    force: bool = _ForceOpt,
+    cache_ttl: float = _CacheTtlOpt,
     json_output: bool = output.JsonOption,
     quiet: bool = output.QuietOption,
 ) -> None:
@@ -85,7 +89,7 @@ def domain_overview(
 
     Example: {cli} domain-overview example.ru --provider mutagen,keysso --json
     """
-    resp = VisibilityClient(providers=provider).domain_overview(domain, region=region)
+    resp = VisibilityClient(providers=provider, force=force, cache_ttl=cache_ttl).domain_overview(domain, region=region)
     _emit_response(ctx, resp)
 
 
@@ -97,6 +101,8 @@ def domain_keywords(
     region: str = _RegionOpt,
     limit: int = _LimitOpt,
     provider: str | None = _ProviderOpt,
+    force: bool = _ForceOpt,
+    cache_ttl: float = _CacheTtlOpt,
     json_output: bool = output.JsonOption,
     quiet: bool = output.QuietOption,
 ) -> None:
@@ -104,7 +110,9 @@ def domain_keywords(
 
     Example: {cli} domain-keywords example.ru --mode organic --json
     """
-    resp = VisibilityClient(providers=provider).domain_keywords(domain, mode=mode, region=region, limit=limit)
+    resp = VisibilityClient(providers=provider, force=force, cache_ttl=cache_ttl).domain_keywords(
+        domain, mode=mode, region=region, limit=limit
+    )
     _emit_response(ctx, resp)
 
 
@@ -153,6 +161,8 @@ def page_keywords(
     region: str = _RegionOpt,
     limit: int = _LimitOpt,
     provider: str | None = _ProviderOpt,
+    force: bool = _ForceOpt,
+    cache_ttl: float = _CacheTtlOpt,
     json_output: bool = output.JsonOption,
     quiet: bool = output.QuietOption,
 ) -> None:
@@ -160,7 +170,9 @@ def page_keywords(
 
     Example: {cli} page-keywords https://example.ru/catalog --json
     """
-    resp = VisibilityClient(providers=provider).page_keywords(url, region=region, limit=limit)
+    resp = VisibilityClient(providers=provider, force=force, cache_ttl=cache_ttl).page_keywords(
+        url, region=region, limit=limit
+    )
     _emit_response(ctx, resp)
 
 
@@ -206,6 +218,8 @@ def keyword_difficulty(
     query: str = typer.Argument(..., help="Keyword phrase to score."),
     region: str = _RegionOpt,
     provider: str | None = _ProviderOpt,
+    force: bool = _ForceOpt,
+    cache_ttl: float = _CacheTtlOpt,
     json_output: bool = output.JsonOption,
     quiet: bool = output.QuietOption,
 ) -> None:
@@ -213,5 +227,5 @@ def keyword_difficulty(
 
     Example: {cli} keyword-difficulty "ремонт квартир" --provider mutagen --json
     """
-    resp = VisibilityClient(providers=provider).keyword_difficulty(query, region=region)
+    resp = VisibilityClient(providers=provider, force=force, cache_ttl=cache_ttl).keyword_difficulty(query, region=region)
     _emit_response(ctx, resp)

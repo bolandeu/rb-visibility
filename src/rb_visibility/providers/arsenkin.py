@@ -10,12 +10,12 @@ from rb_keys import norm_domain
 
 from ..core.models import KeywordRecord
 from .base import (
-    ProviderAuthError,
     ProviderError,
     ProviderUnsupported,
     VisibilityProvider,
     normalize_keyword,
 )
+from .http import request_with_retry
 
 __all__ = ["ArsenkinProvider"]
 
@@ -48,51 +48,72 @@ class ArsenkinProvider(VisibilityProvider):
         timeout: float = 30.0,
         poll_interval: float = 1.0,
         max_polls: int = 30,
+        max_retries: int = 3,
+        retry_delay: float = 0.5,
     ) -> None:
         super().__init__(token=token)
         self._transport = transport
         self._timeout = timeout
         self._poll_interval = poll_interval
         self._max_polls = max_polls
+        self._max_retries = max_retries
+        self._retry_delay = retry_delay
 
     def _run_semantics(self, *, mode: str, target: str, region: str, limit: int) -> list[KeywordRecord]:
         token = self.resolve_token()
         reg = _REGION_MAP.get(region.lower(), region)
-        try:
-            with httpx.Client(base_url=_API_BASE, transport=self._transport, timeout=self._timeout) as client:
-                set_resp = client.post(
-                    "/set",
-                    json={
-                        "token": token,
-                        "tools_name": "semantics",
-                        "data": {"mode": mode, "queries": [target], "region": reg},
-                    },
+        with httpx.Client(base_url=_API_BASE, transport=self._transport, timeout=self._timeout) as client:
+            set_resp = request_with_retry(
+                client,
+                "POST",
+                "/set",
+                provider=self.name,
+                label="/set",
+                max_attempts=self._max_retries,
+                base_delay=self._retry_delay,
+                json={
+                    "token": token,
+                    "tools_name": "semantics",
+                    "data": {"mode": mode, "queries": [target], "region": reg},
+                },
+            )
+            set_data = set_resp.json()
+            task_id = set_data.get("task_id") if isinstance(set_data, dict) else None
+            if not task_id:
+                raise ProviderError(self.name, f"no task_id in /set response: {set_data!r}")
+
+            for _ in range(self._max_polls):
+                chk = request_with_retry(
+                    client,
+                    "GET",
+                    "/check",
+                    provider=self.name,
+                    label="/check",
+                    max_attempts=self._max_retries,
+                    base_delay=self._retry_delay,
+                    params={"token": token, "task_id": task_id},
                 )
-                if set_resp.status_code in {401, 403}:
-                    raise ProviderAuthError(self.name, f"/set HTTP {set_resp.status_code}")
-                if set_resp.status_code >= 400:
-                    raise ProviderError(self.name, f"/set HTTP {set_resp.status_code}")
-                set_data = set_resp.json()
-                task_id = set_data.get("task_id") if isinstance(set_data, dict) else None
-                if not task_id:
-                    raise ProviderError(self.name, f"no task_id in /set response: {set_data!r}")
+                chk_data = chk.json()
+                status = str(chk_data.get("status", "")).lower() if isinstance(chk_data, dict) else ""
+                if status in {"done", "completed", "ready", "finished"}:
+                    break
+                if status in {"error", "failed", "cancelled"}:
+                    raise ProviderError(self.name, f"task {task_id} ended with status='{status}'")
+                if self._poll_interval > 0:
+                    time.sleep(self._poll_interval)
+            else:
+                raise ProviderError(self.name, f"task {task_id} timed out")
 
-                for _ in range(self._max_polls):
-                    chk = client.get("/check", params={"token": token, "task_id": task_id})
-                    chk_data = chk.json()
-                    status = str(chk_data.get("status", "")).lower() if isinstance(chk_data, dict) else ""
-                    if status in {"done", "completed", "ready", "finished"}:
-                        break
-                    if status in {"error", "failed", "cancelled"}:
-                        raise ProviderError(self.name, f"task {task_id} ended with status='{status}'")
-                    if self._poll_interval > 0:
-                        time.sleep(self._poll_interval)
-                else:
-                    raise ProviderError(self.name, f"task {task_id} timed out")
-
-                res = client.get("/get", params={"token": token, "task_id": task_id}).json()
-        except httpx.HTTPError as exc:
-            raise ProviderError(self.name, f"transport error ({type(exc).__name__})") from exc
+            res = request_with_retry(
+                client,
+                "GET",
+                "/get",
+                provider=self.name,
+                label="/get",
+                max_attempts=self._max_retries,
+                base_delay=self._retry_delay,
+                params={"token": token, "task_id": task_id},
+            ).json()
 
         raw_rows = self._extract_rows(res)
         return [

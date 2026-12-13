@@ -95,6 +95,7 @@ class VisibilityResponse(BaseModel):
     target: str
     provider: str | None = None
     region: str = "213"
+    from_cache: bool = False
     tried: list[AttemptRecord] = Field(default_factory=list)
     items: list[dict[str, Any]] = Field(default_factory=list)
     data: dict[str, Any] | None = None

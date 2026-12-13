@@ -10,11 +10,15 @@ dependencies = [
     "typer>=0.27,<0.29",
     "rich>=13.7",
     "packaging>=24.0",
+    "platformdirs>=4.2",
     "pydantic>=2.6",
     "httpx>=0.27",
     "rb-credentials>=0.7.1,<1",
     "rb-keys>=0.2,<0.3",
 ]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2"]
 
 [project.scripts]
 visibility = "rb_visibility.cli:main"

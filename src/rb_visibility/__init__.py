@@ -1,5 +1,6 @@
 """Public Python API for rb-visibility: unified domain/URL SEO & PPC visibility with cascade providers."""
 
+from .core.cache import DEFAULT_TTL_SECONDS, ResponseCache, make_cache_key
 from .core.client import VisibilityClient, parse_providers
 from .core.models import (
     AdRecord,
@@ -26,6 +27,7 @@ from .providers import (
 
 __all__ = [
     "DEFAULT_PROVIDERS",
+    "DEFAULT_TTL_SECONDS",
     "PROVIDERS",
     "AdRecord",
     "ArsenkinProvider",
@@ -41,8 +43,10 @@ __all__ = [
     "ProviderAuthError",
     "ProviderError",
     "ProviderUnsupported",
+    "ResponseCache",
     "VisibilityClient",
     "VisibilityProvider",
     "VisibilityResponse",
+    "make_cache_key",
     "parse_providers",
 ]

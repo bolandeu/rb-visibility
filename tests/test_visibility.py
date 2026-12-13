@@ -114,7 +114,7 @@ def test_bukvarix_default_handles_domain_and_escalates_url_to_mutagen() -> None:
     ks = KeysSoProvider(token="tok-ks", transport=_keysso_transport())
     ars = ArsenkinProvider(token="tok-ars", transport=_arsenkin_transport(), poll_interval=0)
 
-    client = VisibilityClient(instances={"bukvarix": buk, "mutagen": mut, "keysso": ks, "arsenkin": ars})
+    client = VisibilityClient(instances={"bukvarix": buk, "mutagen": mut, "keysso": ks, "arsenkin": ars}, cache_ttl=0.0)
 
     # 1. Domain organic keywords -> answered by free bukvarix directly!
     dom_kw = client.domain_keywords("https://www.example.ru/")
@@ -169,7 +169,7 @@ def test_keysso_and_arsenkin_direct_selection_and_cascade_fallback() -> None:
     ars = ArsenkinProvider(token="tok-ars", transport=_arsenkin_transport(), poll_interval=0)
     mut_no_key = MutagenProvider(token=None)
 
-    client = VisibilityClient(instances={"mutagen": mut_no_key, "keysso": ks, "arsenkin": ars})
+    client = VisibilityClient(instances={"mutagen": mut_no_key, "keysso": ks, "arsenkin": ars}, cache_ttl=0.0)
 
     # Explicit keysso
     ov = client.domain_overview("example.ru", providers="keysso")
@@ -225,6 +225,7 @@ def test_cli_all_commands_with_mocked_client(monkeypatch: pytest.MonkeyPatch) ->
         return VisibilityClient(
             providers=providers,
             instances={"bukvarix": buk, "mutagen": mut, "keysso": ks, "arsenkin": ars},
+            cache_ttl=0.0,
         )
 
     monkeypatch.setattr("rb_visibility.commands.query.VisibilityClient", _fake_client)
@@ -260,8 +261,8 @@ def test_edge_cases_and_cascade_exhaustion(monkeypatch: pytest.MonkeyPatch) -> N
     def api_error(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"error": "quota exceeded"})
 
-    mut_err = MutagenProvider(token="tok", transport=httpx.MockTransport(api_error))
-    client = VisibilityClient(instances={"mutagen": mut_err})
+    mut_err = MutagenProvider(token="tok", transport=httpx.MockTransport(api_error), retry_delay=0.0)
+    client = VisibilityClient(instances={"mutagen": mut_err}, cache_ttl=0.0)
     res_list = client.domain_keywords("example.ru", providers="mutagen")
     assert res_list.ok is False and res_list.tried[0].status == "error"
     res_item = client.domain_overview("example.ru", providers="mutagen")
@@ -272,8 +273,8 @@ def test_edge_cases_and_cascade_exhaustion(monkeypatch: pytest.MonkeyPatch) -> N
     def empty_resp(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[])
 
-    mut_empty = MutagenProvider(token="tok", transport=httpx.MockTransport(empty_resp))
-    res_empty = VisibilityClient(instances={"mutagen": mut_empty}).domain_keywords("example.ru", providers="mutagen")
+    mut_empty = MutagenProvider(token="tok", transport=httpx.MockTransport(empty_resp), retry_delay=0.0)
+    res_empty = VisibilityClient(instances={"mutagen": mut_empty}, cache_ttl=0.0).domain_keywords("example.ru", providers="mutagen")
     assert res_empty.ok is False and res_empty.tried[0].status == "empty"
 
     # Arsenkin unsupported mode, failed task, and dict-mapped result

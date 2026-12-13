@@ -24,6 +24,7 @@ from .base import (
     normalize_competitor,
     normalize_keyword,
 )
+from .http import request_with_retry
 
 __all__ = ["MutagenProvider"]
 
@@ -73,12 +74,16 @@ class MutagenProvider(VisibilityProvider):
         timeout: float = 30.0,
         poll_interval: float = 1.0,
         max_polls: int = 20,
+        max_retries: int = 3,
+        retry_delay: float = 0.5,
     ) -> None:
         super().__init__(token=token)
         self._transport = transport
         self._timeout = timeout
         self._poll_interval = poll_interval
         self._max_polls = max_polls
+        self._max_retries = max_retries
+        self._retry_delay = retry_delay
 
     def _region_code(self, region: str) -> str:
         return _REGION_MAP.get(region.lower(), region)
@@ -86,17 +91,19 @@ class MutagenProvider(VisibilityProvider):
     def _call(self, method: str, params: dict[str, Any] | None = None) -> Any:
         token = self.resolve_token()
         url = f"{_API_BASE}/{token}/{method}/"
-        try:
-            with httpx.Client(transport=self._transport, timeout=self._timeout) as client:
-                resp = client.post(url, json=params) if params is not None else client.get(url)
-        except httpx.HTTPError as exc:
-            # Never leak the URL because it contains the token!
-            raise ProviderError(self.name, f"{method}: transport error ({type(exc).__name__})") from exc
-
-        if resp.status_code in {401, 403}:
-            raise ProviderAuthError(self.name, f"{method}: HTTP {resp.status_code}")
-        if resp.status_code >= 400:
-            raise ProviderError(self.name, f"{method}: HTTP {resp.status_code}")
+        http_method = "POST" if params is not None else "GET"
+        req_kwargs: dict[str, Any] = {"json": params} if params is not None else {}
+        with httpx.Client(transport=self._transport, timeout=self._timeout) as client:
+            resp = request_with_retry(
+                client,
+                http_method,
+                url,
+                provider=self.name,
+                label=method,
+                max_attempts=self._max_retries,
+                base_delay=self._retry_delay,
+                **req_kwargs,
+            )
         try:
             data = resp.json()
         except ValueError as exc:
