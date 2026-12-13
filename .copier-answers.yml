@@ -1,0 +1,22 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v1.28.1
+_src_path: /Users/bolandau/Work/products/python-package-gate
+antagor_name: rb-visibility
+antagor_prefix: VIS
+author_name: Roman Bolandau
+cli_name: visibility
+description: Unified domain/URL SEO & PPC visibility wrapper with cascade providers
+    (bukvarix, mutagen, keysso, arsenkin)
+dist_name: rb-visibility
+dist_name_legacy: ''
+include_auth: false
+include_db: false
+include_describe: false
+include_project: false
+include_providers: false
+include_skill: false
+install_homeserver_users: rbtools
+install_mac: true
+package_name: rb_visibility
+project_name: Visibility
+repository_url: https://github.com/bolandeu/rb-visibility

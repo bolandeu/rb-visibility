@@ -1,0 +1,20 @@
+
+ Usage: visibility keyword-difficulty [OPTIONS] {query}
+
+ Estimate keyword competition/difficulty, vitality, and Direct bids (cascades to
+ mutagen.check_key).
+
+ Example: visibility keyword-difficulty "ремонт квартир" --provider mutagen --json
+
+╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮
+│ *    query      <str>  Keyword phrase to score. [required]                                       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
+│ --region    -r      <str>  Region code (213/msk, 2/spb, gru). [default: 213]                     │
+│ --provider  -p      <str>  Comma-separated provider cascade (default:                            │
+│                            bukvarix,mutagen,keysso,arsenkin).                                    │
+│ --json                     Emit machine-readable JSON output.                                    │
+│ --quiet                    Suppress non-essential output.                                        │
+│ --help                     Show this message and exit.                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+

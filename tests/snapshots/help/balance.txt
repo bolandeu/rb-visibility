@@ -1,0 +1,15 @@
+
+ Usage: visibility balance [OPTIONS]
+
+ Check balances and readiness across configured visibility providers.
+
+ Example: visibility balance --provider bukvarix,mutagen --json
+
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
+│ --provider  -p      <str>  Comma-separated provider cascade (default:                            │
+│                            bukvarix,mutagen,keysso,arsenkin).                                    │
+│ --json                     Emit machine-readable JSON output.                                    │
+│ --quiet                    Suppress non-essential output.                                        │
+│ --help                     Show this message and exit.                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+

@@ -1,0 +1,20 @@
+
+ Usage: visibility page-keywords [OPTIONS] {url}
+
+ Fetch ranking keywords for a specific page URL (auto-cascades mutagen -> keysso -> arsenkin).
+
+ Example: visibility page-keywords https://example.ru/catalog --json
+
+╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮
+│ *    url      <str>  Full page URL (e.g. https://example.ru/catalog). [required]                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
+│ --region    -r      <str>                     Region code (213/msk, 2/spb, gru). [default: 213]  │
+│ --limit     -l      <int range> [1<=x<=5000]  Maximum number of rows to return. [default: 100]   │
+│ --provider  -p      <str>                     Comma-separated provider cascade (default:         │
+│                                               bukvarix,mutagen,keysso,arsenkin).                 │
+│ --json                                        Emit machine-readable JSON output.                 │
+│ --quiet                                       Suppress non-essential output.                     │
+│ --help                                        Show this message and exit.                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+

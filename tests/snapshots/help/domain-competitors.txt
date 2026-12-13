@@ -1,0 +1,21 @@
+
+ Usage: visibility domain-competitors [OPTIONS] {domain}
+
+ List organic or PPC competitor domains for a domain.
+
+ Example: visibility domain-competitors example.ru --json
+
+╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮
+│ *    domain      <str>  Domain name (e.g. example.ru). [required]                                │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
+│ --mode      -m      <str>                     Mode: organic or ppc. [default: organic]           │
+│ --region    -r      <str>                     Region code (213/msk, 2/spb, gru). [default: 213]  │
+│ --limit     -l      <int range> [1<=x<=1000]  Maximum competitors to return. [default: 50]       │
+│ --provider  -p      <str>                     Comma-separated provider cascade (default:         │
+│                                               bukvarix,mutagen,keysso,arsenkin).                 │
+│ --json                                        Emit machine-readable JSON output.                 │
+│ --quiet                                       Suppress non-essential output.                     │
+│ --help                                        Show this message and exit.                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+

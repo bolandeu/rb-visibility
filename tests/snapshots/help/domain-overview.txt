@@ -1,0 +1,19 @@
+
+ Usage: visibility domain-overview [OPTIONS] {domain}
+
+ Fetch aggregate organic & PPC visibility overview for a domain.
+
+ Example: visibility domain-overview example.ru --provider mutagen,keysso --json
+
+╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮
+│ *    domain      <str>  Domain name (e.g. example.ru). [required]                                │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
+│ --region    -r      <str>  Region code (213/msk, 2/spb, gru). [default: 213]                     │
+│ --provider  -p      <str>  Comma-separated provider cascade (default:                            │
+│                            bukvarix,mutagen,keysso,arsenkin).                                    │
+│ --json                     Emit machine-readable JSON output.                                    │
+│ --quiet                    Suppress non-essential output.                                        │
+│ --help                     Show this message and exit.                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+
